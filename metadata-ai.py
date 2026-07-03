@@ -613,14 +613,17 @@ def parse_fuzzy_date(text):
     if m:
         return f"{m.group(1)}:{m.group(2)}:{m.group(3)} 12:00:00", None
 
-    m = re.search(r'\b(\d{4})\b', text)
-    if m:
-        return f"{m.group(1)}:01:01 12:00:00", None
-
+    # Check circa/c. BEFORE the bare 4-digit year match so that strings like
+    # "circa 1985" or "c. 1920" preserve their raw text rather than being
+    # swallowed by the \b\d{4}\b pattern (which would return raw_date_text=None).
     for pattern, formatter in FUZZY_DATE_PATTERNS:
         m = re.search(pattern, text, re.IGNORECASE)
         if m:
             return formatter(m), text.strip()
+
+    m = re.search(r'\b(\d{4})\b', text)
+    if m:
+        return f"{m.group(1)}:01:01 12:00:00", None
 
     normalized = normalize_date_with_vlm(text)
     if normalized:
@@ -994,12 +997,15 @@ def _apply_metadata_xmp(
         if date_str:
             xmp_content += f"      <exif:DateTimeOriginal>{date_str}</exif:DateTimeOriginal>\n"
         xmp_content += gps_xml + flash_xml + description_xml
+        if keywords_xml:
+            xmp_content += (
+                "      <dc:subject>\n"
+                "        <rdf:Bag>\n"
+                f"{keywords_xml}"
+                "        </rdf:Bag>\n"
+                "      </dc:subject>\n"
+            )
         xmp_content += (
-            "      <dc:subject>\n"
-            "        <rdf:Bag>\n"
-            f"{keywords_xml}"
-            "        </rdf:Bag>\n"
-            "      </dc:subject>\n"
             "    </rdf:Description>\n"
             "  </rdf:RDF>\n"
             "</x:xmpmeta>\n"
@@ -1934,7 +1940,8 @@ def _vlm_describe_photo(image_path, folder_hint_loc, enable_geo):
     if raw_keywords:
         filtered = [
             k.strip().lower() for k in raw_keywords.split(',')
-            if k.strip().lower() not in _TIME_WORDS
+            if k.strip()
+            and k.strip().lower() not in _TIME_WORDS
             and k.strip().lower() not in _KEYWORD_NOISE
         ]
         tags_out = ', '.join(filtered) if filtered else None
@@ -2543,8 +2550,9 @@ def _process_folder(
     reviewed       = len(review_queue)
     date_written   = max(
         0,
-        total - backs_consumed - reviewed
-        - tagged_no_date_count - nothing_written_count - cutoff_skip_count,
+        total - backs_consumed - reviewed - checkpoint_skip_count
+        - skip_dated_count - tagged_no_date_count
+        - nothing_written_count - cutoff_skip_count,
     )
 
     if batch_totals is not None:
@@ -2742,7 +2750,7 @@ def _write_run_report(root_folder, run_log):
             map_url = f"https://www.openstreetmap.org/search?query={place.replace(' ', '+')}"
             places_html += (
                 f'<div class="place-row">'
-                f'<a class="place-name" href="{map_url}" target="_blank">{_xml_escape(place)}</a>'
+                f'<a class="place-name" href="{_xml_escape(map_url)}" target="_blank">{_xml_escape(place)}</a>'
                 f'{bar}'
                 f'<span class="place-count">{count}</span>'
                 f'</div>'
@@ -3383,7 +3391,8 @@ def _video_extract_metadata(summary, consensus_yr):
         "description": _video_parse_field(text, "DESCRIPTION"),
         "keywords":    ", ".join(
             k for k in _video_parse_field(text, "KEYWORDS").split(",")
-            if k.strip().lower() not in _KEYWORD_NOISE
+            if k.strip()
+            and k.strip().lower() not in _KEYWORD_NOISE
             and k.strip().lower() not in _TIME_WORDS
         ),
         "location":    _video_parse_field(text, "LOCATION"),
