@@ -1,3 +1,5 @@
+If you found this project useful and want to support it and future projects: [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="150">](https://buymeacoffee.com/bcholodenko)
+
 <img width="600" alt="logo" src="https://github.com/user-attachments/assets/8bcf39fd-93c3-4017-96e0-7d692237b197" />
 
 Automatically tag and date scanned photos and home videos using a **local vision-language model (VLM)** running in [LM Studio](https://lmstudio.ai). No data leaves your machine.
