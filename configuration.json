@@ -3,7 +3,8 @@
 
     "lm_studio": {
         "url":   "http://localhost:1234/v1",
-        "model": "qwen/qwen3.6-27b"
+        "model": "qwen/qwen3.6-27b",
+        "timeout_seconds": 600
     },
 
     "defaults": {

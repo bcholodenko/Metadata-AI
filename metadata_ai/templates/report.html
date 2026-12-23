@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Metadata-AI — Run Report</title>
+  <style>
+    :root {
+      --bg:     #0d0f14;
+      --panel:  #161a22;
+      --panel2: #1c2030;
+      --border: #252b38;
+      --text:   #dde1ea;
+      --dim:    #7a8494;
+      --green:  #4ecb8d;
+      --teal:   #3db8c8;
+      --amber:  #f0a04a;
+      --red:    #e05c5c;
+      --accent: #5b9dff;
+      --shadow: 0 4px 20px rgba(0,0,0,.45);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.6; padding: 40px; max-width: 1300px; margin: 0 auto; }
+    h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+    h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-bottom: 14px; }
+    .subtitle { color: var(--dim); font-size: 13px; margin-top: 4px; }
+    .header { margin-bottom: 36px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
+    .section-header { margin-bottom: 18px; }
+    .stats-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .stat-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; min-width: 110px; }
+    .stat-num { font-size: 26px; font-weight: 700; line-height: 1.1; }
+    .stat-lbl { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; margin-top: 3px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+    /* Decade chart */
+    .chart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+    .chart-label { width: 52px; text-align: right; color: var(--dim); font-size: 12px; flex-shrink: 0; }
+    .chart-bar-wrap { flex: 1; background: var(--panel2); border-radius: 4px; height: 22px; overflow: hidden; }
+    .chart-bar { height: 100%; background: var(--accent); border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; color: var(--bg); font-weight: 600; min-width: 28px; transition: width .3s; }
+    /* Keyword cloud */
+    .kw-cloud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .kw-tag { background: var(--panel2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 12px; cursor: default; white-space: nowrap; }
+    .kw-count { font-size: .7em; color: var(--dim); }
+    /* Places */
+    .place-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .place-name { color: var(--teal); text-decoration: none; min-width: 180px; }
+    .place-name:hover { text-decoration: underline; }
+    .place-count { color: var(--dim); font-size: 12px; min-width: 24px; text-align: right; }
+    /* Progress bar */
+    .bar-wrap { flex: 1; background: var(--panel2); border-radius: 3px; height: 8px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    /* Mini stats */
+    .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mini-stat { display: flex; align-items: center; gap: 8px; }
+    .ms-label { color: var(--dim); font-size: 12px; min-width: 80px; }
+    .ms-val { font-weight: 600; min-width: 28px; text-align: right; }
+    /* Folder table */
+    .folder-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .folder-table th { text-align: left; color: var(--dim); font-weight: 500; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    .folder-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+    .folder-table tr:last-child td { border-bottom: none; }
+    .td-name { color: var(--text); }
+    .td-num { text-align: center; }
+    .td-pct { text-align: center; color: var(--dim); }
+    .green { color: var(--green); }
+    .teal  { color: var(--teal);  }
+    /* Settings */
+    .settings-grid { display: grid; gap: 6px; }
+    .setting-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-row span:first-child { color: var(--dim); }
+    .tag { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px; font-size: 11px; }
+    .dim { color: var(--dim); }
+    .empty { color: var(--dim); font-style: italic; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Metadata-AI — Run Report</h1>
+    <div class="subtitle">${folder} &nbsp;·&nbsp; ${started}</div>
+  </div>
+
+  <div class="stats-row">${summary_cards}</div>
+
+  <div class="two-col">
+
+    <div class="section">
+      <div class="section-header"><h2>Photos by Decade</h2></div>
+      ${decade_html}
+    </div>
+
+    <div class="section">
+      <div class="section-header"><h2>Setting &amp; Flash</h2></div>
+      <div class="mini-stats">${setting_html}</div>
+    </div>
+
+  </div>
+
+  <div class="section">
+    <div class="section-header"><h2>Top Keywords</h2></div>
+    <div class="kw-cloud">${kw_html}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><h2>Places Identified</h2></div>
+    ${places_html}
+  </div>
+
+  <div class="section">
+    <div class="section-header"><h2>Folders Processed</h2></div>
+    ${folder_table_html}
+  </div>
+
+  <div class="section">
+    <div class="section-header"><h2>Run Settings</h2></div>
+    ${settings_html}
+  </div>
+
+</body>
+</html>
